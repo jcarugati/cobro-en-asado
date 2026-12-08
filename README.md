@@ -35,7 +35,7 @@ On Vercel the key is a sensitive, server-only env var. The owner's `with-indec` 
 Every PR passes this gate:
 
 ```sh
-npm run typecheck && npm run knip && npm test && INDEC_API_KEY=<your key> npm run build
+npm run typecheck && npm run knip && npm run lint && npm test && INDEC_API_KEY=<your key> npm run build
 ```
 
 ## Key expiry

@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "knip": "knip",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config --max-warnings 0 .",
     "test": "vitest run",
     "snapshot:fixture": "node scripts/write-snapshot-fixture.ts"
   },
@@ -24,8 +25,11 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
     "knip": "6.53.0",
-    "typescript": "7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.0"
   }
 }

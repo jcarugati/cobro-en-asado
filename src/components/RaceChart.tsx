@@ -97,14 +97,15 @@ function Plot({ data, unit, unitName, wageName, past }: {
   };
 
   // A tap leaves the tooltip up, so a tap anywhere else takes it away.
+  const tooltipUp = active !== null;
   useEffect(() => {
-    if (active === null) return;
+    if (!tooltipUp) return;
     const away = (event: globalThis.PointerEvent) => {
       if (!frame.current?.contains(event.target as Node)) setActive(null);
     };
     window.addEventListener("pointerdown", away);
     return () => window.removeEventListener("pointerdown", away);
-  }, [active !== null]);
+  }, [tooltipUp]);
 
   const scrubbed = active ?? last;
   const rows = linesAt(data, scrubbed, unitName, wageName).filter((line) => line.value !== null);

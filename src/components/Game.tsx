@@ -77,7 +77,8 @@ export function Game({ snapshot, seed, month, shared }: { snapshot: Snapshot; se
   const [friend, setFriend] = useState(shared);
   const [picks, setPicks] = useState<readonly Answer[]>([]);
   const [step, setStep] = useState(0);
-  const [best, setBest] = useState(0);
+  // Read from storage on the first answer, not on mount: the server has no storage, and the best only shows at the end.
+  const [best, setBest] = useState<number | null>(null);
   // The round that last beat the stored best, from a streak worth calling a record.
   const [recordStep, setRecordStep] = useState(-1);
   const moved = useRef(false);
@@ -91,8 +92,6 @@ export function Game({ snapshot, seed, month, shared }: { snapshot: Snapshot; se
   const revealed = picks.length > step;
   const round = rounds[finished ? 0 : step]!;
 
-  useEffect(() => setBest(readBest()), []);
-
   // Whatever replaced the control the visitor just used takes the focus, and the first paint takes none.
   useEffect(() => {
     if (moved.current) focusTarget.current?.focus();
@@ -104,8 +103,9 @@ export function Game({ snapshot, seed, month, shared }: { snapshot: Snapshot; se
     moved.current = true;
     setPicks(next);
     const after = scoreAnswers(rounds, next).streak;
-    if (after > best) {
-      setBest(after);
+    const before = best ?? readBest();
+    setBest(Math.max(before, after));
+    if (after > before) {
       if (after >= RECORD_FROM) setRecordStep(step);
       writeBest(after);
     }
@@ -191,7 +191,7 @@ export function Game({ snapshot, seed, month, shared }: { snapshot: Snapshot; se
               <p className="game-band">{scoreLine(score)}</p>
               <div className="game-streaks">
                 <p>Mejor racha de esta partida: {bestStreak}{recordStep >= 0 && <b className="game-record"> ¡Récord!</b>}</p>
-                <p>Tu mejor racha: {best}</p>
+                <p>Tu mejor racha: {best ?? 0}</p>
               </div>
               <p className="card-foot">Promedio GBA · {monthLabel(game.month)} · INDEC</p>
             </article>
