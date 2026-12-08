@@ -29,9 +29,9 @@ Rows #12–#18 are merged work.
 
 ## Gate
 
-Every PR, before merge: `npm run typecheck && npm run knip && npm test && with-indec npm run build`.
+Every PR, before merge: `npm run typecheck && npm run knip && npm run lint && npm test && with-indec npm run build`.
 
-- CI runs typecheck, knip and Vitest with no secrets, on the Node version the Vercel project uses (26). The Vercel preview deployment runs the build with the key.
+- CI runs typecheck, knip, ESLint and Vitest with no secrets, on the Node version the Vercel project uses (26). The Vercel preview deployment runs the build with the key.
 - Tests never call INDEC. Acceptance values are pinned to `test/fixtures/snapshot-202609.json`, so a new INDEC release cannot break them.
 - At most 2 heavy test or build runs at once across all threads.
 - After each merge the coordinator checks that the production deployment is READY, then smoke-tests `https://cobro-en-asado.vercel.app` (HTTP 200 with real INDEC data).

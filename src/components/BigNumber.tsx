@@ -1,14 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
 import { formatCount } from "../domain/format.ts";
 
 export function BigNumber({ value, from }: { value: number; from: number }) {
   const target = Math.round(value);
   const [shown, setShown] = useState(from);
+  // A new target counts on from whatever is showing, mid-count included, without restarting on every frame.
+  const showing = useEffectEvent(() => shown);
 
   useLayoutEffect(() => {
-    const start = shown;
+    const start = showing();
     if (start === target) return;
     // The size is fitted to the target, so counting down through longer numbers would overflow.
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || formatCount(start).length > formatCount(target).length) {

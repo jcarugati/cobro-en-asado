@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { type CSSProperties, lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { altUnitOf, canastaShare, checkPastMonth, comparePast, iconGrid, unitsFor } from "../domain/calc.ts";
@@ -148,10 +148,9 @@ function Assumption({ hours, onHours }: { hours: number; onHours: (hours: number
   const [hint, setHint] = useState("");
   // Typing passes through valid values on its way, as 176 does through 1 when deleted, so leaving a bad field goes back to where it started.
   const atFocus = useRef(hours);
-  const invalidNow = useRef(invalid);
-  invalidNow.current = invalid;
   // Leaving the page removes the field without a blur.
-  useEffect(() => () => { if (invalidNow.current) onHours(atFocus.current); }, []);
+  const leave = useEffectEvent(() => { if (invalid) onHours(atFocus.current); });
+  useEffect(() => () => leave(), []);
 
   useEffect(() => {
     const timer = setTimeout(() => setHint(invalid ? "Escribí un número de 1 a 744." : ""), invalid ? 700 : 0);
@@ -238,7 +237,7 @@ export function Calculator({ snapshot, shared }: { snapshot: Snapshot; shared?: 
   // Last valid pay: half-typed text like 1.2 keeps the result on screen instead of flashing the opening state.
   const [pay, setPay] = useState(() => amountOf(typedPay()));
   const [preset, setPreset] = useState<Preset | null>(null);
-  const beforePreset = useRef<{ text: string; pay: number | null }>({ text: "", pay: null });
+  const [beforePreset, setBeforePreset] = useState<{ text: string; pay: number | null }>({ text: "", pay: null });
   const [unit, setUnit] = useState<UnitSlug>(shared?.unit ?? "asado");
   const [overrideText, setOverrideText] = useState("");
   const [pastForm, setPastForm] = useState<PastForm>({ monthNumber: "", year: "", oldPayText: "" });
@@ -343,7 +342,7 @@ export function Calculator({ snapshot, shared }: { snapshot: Snapshot; shared?: 
           }}
         />
         {/* A preset over a typed pay only hides it, so hiding it adds no movement. With no pay at all, a phone gets the row back: the finger is on the keyboard when it returns, and the input stays put. */}
-        <div className={pay === null && (preset === null || beforePreset.current.pay === null) ? "chips view view-none" : "chips view"} role="group" aria-label="Ver el resultado" style={typed ? undefined : { visibility: "hidden" }}>
+        <div className={pay === null && (preset === null || beforePreset.pay === null) ? "chips view view-none" : "chips view"} role="group" aria-label="Ver el resultado" style={typed ? undefined : { visibility: "hidden" }}>
           {(["kilos", "horas"] as const).map((option) => (
             <button key={option} type="button" className="chip" aria-pressed={view === option} onClick={() => setView(option)}>
               En {option}
@@ -436,13 +435,13 @@ export function Calculator({ snapshot, shared }: { snapshot: Snapshot; shared?: 
               onClick={() => {
                 if (preset === key) {
                   setPreset(null);
-                  setPayText(beforePreset.current.text);
-                  setPay(beforePreset.current.pay);
+                  setPayText(beforePreset.text);
+                  setPay(beforePreset.pay);
                   // Only the opening state hides the override field, so only then does the override go.
-                  if (beforePreset.current.pay === null) setOverrideText("");
+                  if (beforePreset.pay === null) setOverrideText("");
                   return;
                 }
-                if (preset === null) beforePreset.current = { text: payText, pay };
+                if (preset === null) setBeforePreset({ text: payText, pay });
                 setPreset(key);
                 setPayText("");
                 setPay(null);
