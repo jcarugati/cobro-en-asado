@@ -25,6 +25,8 @@ Pay-result links and cards hold product counts, units and months, never pay in p
 
 Needs Node 26. Dev and build need a key from https://api.indec.gob.ar; tests do not.
 
+`npm run e2e` builds and serves the app on the committed fixture snapshot (`SNAPSHOT_FIXTURE`), so it needs no key either. Install its browser once with `npx playwright install --only-shell chromium`.
+
 ```sh
 npm ci
 INDEC_API_KEY=<your key> npm run dev
@@ -35,7 +37,7 @@ On Vercel the key is a sensitive, server-only env var. The owner's `with-indec` 
 Every PR passes this gate:
 
 ```sh
-npm run typecheck && npm run knip && npm run lint && npm test && INDEC_API_KEY=<your key> npm run build
+npm run typecheck && npm run knip && npm run lint && npm test && npm run e2e && INDEC_API_KEY=<your key> npm run build
 ```
 
 ## Key expiry
