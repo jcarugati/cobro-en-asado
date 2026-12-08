@@ -24,7 +24,7 @@ export const ASADO_LIST: readonly { unit: UnitSlug; name: string; perPerson: num
   { unit: "cerveza", name: "Cerveza", perPerson: 0.5, step: 1, measure: "litro" },
   { unit: "gaseosa", name: "Gaseosa", perPerson: 0.2, step: 1, measure: "botella" },
 ];
-export type PlanLine = { unit: UnitSlug; name: string; amountText: string; now: number; then: number };
+type PlanLine = { unit: UnitSlug; name: string; amountText: string; now: number; then: number };
 export type Plan = { people: number; thenMonth: Month; month: Month; lines: readonly PlanLine[]; totalNow: number; totalThen: number; multiple: number };
 export type PlanError = "people" | "month" | "tooEarly" | "tooLate";
 
