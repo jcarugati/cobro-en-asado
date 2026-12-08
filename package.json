@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "knip": "knip",
     "test": "vitest run",
     "snapshot:fixture": "node scripts/write-snapshot-fixture.ts"
   },
@@ -15,13 +16,15 @@
     "effect": "4.1.2",
     "next": "16.5.1",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.2",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "knip": "6.53.0",
     "typescript": "7.0.2",
     "vitest": "5.1.0"
   }
