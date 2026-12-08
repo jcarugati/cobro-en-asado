@@ -15,7 +15,7 @@ const runs = { seed: 20261208, numRuns: 1000 };
 const FIRST_MONTH = 2016 * 12 + 11;
 const LAST_MONTH = 2099 * 12 + 11;
 const monthOf = (index: number) => `${Math.floor(index / 12)}${String(index % 12 + 1).padStart(2, "0")}`;
-const inMonths = (value: string) => value >= monthOf(FIRST_MONTH) && value <= monthOf(LAST_MONTH);
+const inMonths = (value: string) => /^\d{4}(0[1-9]|1[0-2])$/.test(value) && value >= monthOf(FIRST_MONTH) && value <= monthOf(LAST_MONTH);
 const month = fc.integer({ min: FIRST_MONTH, max: LAST_MONTH }).map((index) => monthOf(index));
 const monthPair = fc.uniqueArray(fc.integer({ min: FIRST_MONTH, max: LAST_MONTH }), { minLength: 2, maxLength: 2 })
   .map(([a, b]) => ({ thenMonth: monthOf(Math.min(a!, b!)), month: monthOf(Math.max(a!, b!)) }));
@@ -27,11 +27,19 @@ const shareResult: fc.Arbitrary<ShareResult> = fc.oneof(
   fc.record({ kind: fc.constant("t" as const), unit, thenCount: count, nowCount: count }).chain((result) => monthPair.map((months) => ({ ...result, ...months }))),
 );
 
+// Just past each limit, and other spellings of a small number.
+const nearToken = fc.constantFrom(
+  String(MIN_PEOPLE - 1), String(MAX_PEOPLE + 1), String(GAME_ROUNDS + 1), String(MAX_SEED + 1), "1000001",
+  monthOf(FIRST_MONTH - 1), monthOf(LAST_MONTH + 1), "202000", "202013",
+  "-1", "1.5", "1.0", "+1", "01", "1e3", " 1", "",
+);
 // Mostly near-valid tokens, so accepted paths are common and non-canonical spellings of them get tried.
 const segment = fc.oneof(
   fc.constantFrom("p", "o", "t", "a", "j", ...UNITS.map((item) => item.slug)),
-  // Just past each limit.
-  fc.constantFrom(String(MIN_PEOPLE - 1), String(MAX_PEOPLE + 1), String(GAME_ROUNDS + 1), String(MAX_SEED + 1), "1000001", monthOf(FIRST_MONTH - 1), monthOf(LAST_MONTH + 1), "202000", "202013"),
+  nearToken,
+  // Months just before, within and just after the range.
+  fc.integer({ min: FIRST_MONTH - 24, max: FIRST_MONTH - 1 }).map(monthOf),
+  fc.integer({ min: LAST_MONTH + 1, max: LAST_MONTH + 24 }).map(monthOf),
   fc.integer({ min: -2, max: 1_000_002 }).map(String),
   fc.integer({ min: 999_999, max: 9_999_999 }).map(String),
   fc.tuple(fc.integer({ min: 1, max: 3 }), fc.integer({ min: 0, max: 1000 })).map(([zeros, n]) => "0".repeat(zeros) + n),
@@ -41,8 +49,8 @@ const segment = fc.oneof(
   fc.string({ maxLength: 4 }),
 );
 const segments = fc.array(segment, { maxLength: 7 });
-// A valid link with one segment swapped for, or joined by, any of the above, or with one dropped: near misses, and other valid spellings.
-const nearMiss = (valid: fc.Arbitrary<string[]>) => fc.tuple(valid, fc.nat(), segment, fc.constantFrom("swap", "add", "drop"))
+// A valid link with one segment swapped for, or joined by, a near-miss token or any of the above, or with one dropped: near misses, and other valid spellings.
+const nearMiss = (valid: fc.Arbitrary<string[]>) => fc.tuple(valid, fc.nat(), fc.oneof({ weight: 3, arbitrary: nearToken }, { weight: 1, arbitrary: segment }), fc.constantFrom("swap", "swap", "add", "drop"))
   .map(([parts, index, other, edit]) => edit === "swap" ? parts.with(index % parts.length, other)
     : edit === "add" ? parts.toSpliced(index % (parts.length + 1), 0, other) : parts.toSpliced(index % parts.length, 1));
 const plan = fc.record({ people: fc.integer({ min: MIN_PEOPLE, max: MAX_PEOPLE }) }).chain((input) => monthPair.map((months) => ({ ...input, ...months })));
@@ -62,8 +70,10 @@ describe("share link parsers", () => {
       if (Option.isNone(decoded)) return;
       const result = decoded.value;
       expect(encodeSharePath(result)).toEqual(Option.some(`/c/${parts.join("/")}`));
+      expect(["p", "o", "t"]).toContain(result.kind);
+      expect(UNITS.map((item) => item.slug)).toContain(result.unit);
       const counts = result.kind === "t" ? [result.thenCount, result.nowCount] : [result.count, result.altCount];
-      expect(counts.every((n) => n <= 1_000_000)).toBe(true);
+      expect(counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 1_000_000)).toBe(true);
       expect((result.kind === "t" ? [result.thenMonth, result.month] : [result.month]).every(inMonths)).toBe(true);
     }), runs);
   });
@@ -80,13 +90,13 @@ describe("share link parsers", () => {
       if (Option.isSome(planned)) {
         const { people, thenMonth, month } = planned.value;
         expect(planCardPath(planned.value)).toBe(`/card/a/${parts.join("/")}`);
-        expect(people >= MIN_PEOPLE && people <= MAX_PEOPLE && inMonths(thenMonth) && inMonths(month)).toBe(true);
+        expect(Number.isInteger(people) && people >= MIN_PEOPLE && people <= MAX_PEOPLE && inMonths(thenMonth) && inMonths(month)).toBe(true);
       }
       const played = decodeGameSegments(parts);
       if (Option.isSome(played)) {
         const { score, total, seed, month } = played.value;
         expect(gameCardPath(played.value)).toBe(`/card/j/${parts.join("/")}`);
-        expect(total === GAME_ROUNDS && score <= total && seed <= MAX_SEED && inMonths(month)).toBe(true);
+        expect(total === GAME_ROUNDS && [score, seed].every((n) => Number.isInteger(n) && n >= 0) && score <= total && seed <= MAX_SEED && inMonths(month)).toBe(true);
       }
     }), runs);
   });
@@ -167,6 +177,8 @@ describe("pay input parsers", () => {
     fc.assert(fc.property(typed, fc.boolean(), (text, dotMayBeDecimal) => {
       const parsed = parsePay(text);
       expect(parsePay(withDots(text))).toEqual(parsed);
+      // A pasted whole amount gets the page's grouping; anything else stays as typed.
+      expect(withDots(text)).toBe(Result.isSuccess(parsed) && !text.includes(",") ? groupDigits(String(parsed.success)) : text);
       if (Result.isSuccess(parsed)) expect(parsePay(groupWhileTyping(text, dotMayBeDecimal))).toEqual(parsed);
       expect(groupWhileTyping(groupWhileTyping(text, dotMayBeDecimal), dotMayBeDecimal)).toBe(groupWhileTyping(text, dotMayBeDecimal));
     }), runs);
@@ -180,10 +192,13 @@ describe("pay input parsers", () => {
     }), runs);
   });
   it("regroup any run of digits and dots into the amount its digits spell", () => {
-    fc.assert(fc.property(fc.string({ unit: fc.constantFrom(..."0123456789."), maxLength: 16 }), (text) => {
+    fc.assert(fc.property(fc.string({ unit: fc.constantFrom(..."0123456789."), maxLength: 16 }), fc.boolean(), (text, dotMayBeDecimal) => {
       const digits = text.replace(/\./g, "");
       fc.pre(/[1-9]/.test(digits) && Number(digits) <= 1e12);
-      expect(parsePay(groupWhileTyping(text, false))).toEqual(Result.succeed(Number(digits)));
+      const grouped = groupDigits(String(Number(digits)));
+      expect(parsePay(grouped)).toEqual(Result.succeed(Number(digits)));
+      // Only a dot that may still be a decimal point waits; see the property above.
+      expect(groupWhileTyping(text, dotMayBeDecimal)).toBe(dotMayBeDecimal && /\.\d{0,2}$/.test(text) ? text : grouped);
     }), runs);
   });
 });
