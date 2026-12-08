@@ -12,5 +12,13 @@ Purpose: Tu sueldo, en la unidad que entendemos todos: kilos de asado. — see d
 - Minimalist, simple UI. One PR per task; main is deployed by Vercel Git integration.
 - Vercel CLI/API: use `with-vercel <cmd>` (exposes $VERCEL_TOKEN). Team: testingstudios-4007s-projects (team_4hAit7X9yHNvtMPrMA0ezMqQ). Project: cobro-en-asado.
 
+## Enforce mechanically
+- Enforce a property with the earliest, cheapest rung that can: code shape (types that make illegal states unrepresentable, clear module boundaries), then static checks, then tests, then runtime checks. Prose rules are the last resort, for what no tool can decide.
+- Turn a recurring bug or review finding, or any validated reusable lesson, into the smallest durable prevention: a type, compiler flag, or test that would have caught it, run in CI; else a concrete rule here. `AGENTS.md` is the one canonical source; links or copies must not drift. No incident narration, model versions (except owner model-routing rules), infrastructure details, or secrets.
+- Prefer integration and end-to-end tests, plus property-based tests where the input space is wide, over many narrow unit tests.
+- Delete dead code, unused exports, and legacy APIs that a change touches or replaces, and note others as follow-ups, so agents cannot copy wrong patterns; do wide refactors with syntax-tree codemods, not find-and-replace.
+- Keep checks fast and deterministic, and run them in CI on every pull request (CI runs `npm run typecheck` and `npm test`; `npm run build` needs the INDEC key, so run it locally via `with-indec`). Every check reported on the final head must pass before merge (skipped or neutral counts as passing); a failing or pending check blocks it, even where the host cannot enforce required checks.
+- Use formal methods, deterministic simulation, or record/replay only where the risk justifies the cost.
+
 ## Status
 Live at https://cobro-en-asado.vercel.app: the pay calculator, price-and-wage race chart, “Horas de laburo” view, “Armá tu asado” planner and “¿Más o menos?” game. Follow-ups: docs/PLAN.md.

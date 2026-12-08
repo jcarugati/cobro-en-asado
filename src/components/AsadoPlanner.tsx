@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import * as Result from "effect/Result";
 import { checkPastMonth } from "../domain/calc.ts";
-import { formatMultiple, formatCount, formatPesos, monthLabel, monthWithDe } from "../domain/format.ts";
+import { formatCount, formatPesos, monthLabel, monthWithDe } from "../domain/format.ts";
 import { parsePay } from "../domain/pay.ts";
 import { ASADO_LIST, DEFAULT_PEOPLE, DEFAULT_THEN_MONTH, MAX_PEOPLE, MIN_PEOPLE, perPersonText, planAsado, planCardLines, planShareTarget, type Plan } from "../domain/planner.ts";
 import type { Snapshot } from "../domain/snapshot.ts";
