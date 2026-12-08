@@ -25,7 +25,7 @@ Pay-result links and cards hold product counts, units and months, never pay in p
 
 Needs Node 26. Dev and build need a key from https://api.indec.gob.ar; tests do not.
 
-`npm run e2e` builds and serves the app on the committed fixture snapshot (`SNAPSHOT_FIXTURE`), so it needs no key either. Install its browser once with `npx playwright install --only-shell chromium`.
+`npm run e2e` builds and serves the app on the committed fixture snapshot (`SNAPSHOT_FIXTURE`), so it needs no key either. It replaces `.next` with that build, so build again before `npm start`. Install its browser once with `npx playwright install --only-shell chromium`.
 
 ```sh
 npm ci

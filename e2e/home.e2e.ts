@@ -1,12 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-test("turns a typed pay into kilos and shares it without sending anything first", async ({ page, context }) => {
+test("turns a typed pay into kilos and shares it without sending anything first", async ({ page, context, baseURL }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
-  // The page promises the number goes nowhere: from here on, only static code may load.
+  // The page promises the number goes nowhere: from here on, only the app's own static code may load.
   const sent: string[] = [];
   page.on("request", (request) => {
-    if (!new URL(request.url()).pathname.startsWith("/_next/static/")) sent.push(request.url());
+    const url = new URL(request.url());
+    if (request.method() !== "GET" || url.origin !== baseURL || url.search || !url.pathname.startsWith("/_next/static/")) {
+      sent.push(`${request.method()} ${request.url()}`);
+    }
   });
 
   const pay = page.getByLabel("¿Cuánto te cae en la cuenta por mes?");
@@ -20,8 +23,9 @@ test("turns a typed pay into kilos and shares it without sending anything first"
   await expect(page.getByText("Link copiado")).toBeVisible();
   expect(sent).toEqual([]);
 
+  // The whole link, so no query or fragment can carry the pay.
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(new URL(link).pathname).toBe("/c/p/asado/71/452/202609");
+  expect(link).toBe(`${baseURL}/c/p/asado/71/452/202609`);
   await page.goto(link);
-  await expect(page.getByText("Alguien cobra 71 kilos de asado. ¿Y vos?")).toBeVisible();
+  await expect(page.locator(".shared")).toHaveText("Alguien cobra 71 kilos de asado. ¿Y vos?");
 });
