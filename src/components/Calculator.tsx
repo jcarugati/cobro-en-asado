@@ -390,7 +390,7 @@ export function Calculator({ snapshot, shared }: { snapshot: Snapshot; shared?: 
             </div>
           </article>
           {/* The key resets it on any change to the pay, unit or override: kept file, status and fallback. Values, not text: a regrouped text must not remount the button being tapped, or the tap is lost. */}
-          {amount !== null && <Share key={`${target?.path} ${pay} ${overridePrice}`} target={target} comparing={pastShown !== null} label={hoursView && pastShown === null ? "Compartir en kilos" : undefined} />}
+          {amount !== null && <Share key={`${target?.path} ${pay} ${overridePrice}`} target={target} comparing={pastShown !== null} {...(hoursView && pastShown === null ? { label: "Compartir en kilos" } : {})} />}
           {hoursView && (
             <Assumption
               hours={hoursPerMonth}
